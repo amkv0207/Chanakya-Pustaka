@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+python-dotenv
+sqlalchemy
+psycopg[binary]
+pymupdf
+pillow
+python-multipart
+jinja2
+deep-translator
+bcrypt
+pyjwt

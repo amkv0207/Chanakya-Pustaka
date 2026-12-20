@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: chanakya-pustaka
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_NAME
+        value: Chanakya Pustaka
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: PREVIEW_PAGES_LIMIT
+        value: "5"
+      - key: SUPABASE_BUCKET_NAME
+        value: chanakya-books
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

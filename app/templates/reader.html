@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ book.title }} — Chanakya Pustaka</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f2ede4;
+    }
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+    .book-page {
+      background-color: #f6f2ea;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+    }
+    .book-page.paywall-page {
+      background: radial-gradient(circle at top, #1b1822 0%, #0d0d11 85%);
+      box-shadow: inset 0 0 40px rgba(200, 169, 126, 0.14);
+    }
+    .book-page img {
+      image-rendering: -webkit-optimize-contrast;
+      backface-visibility: hidden;
+    }
+    .theme-ivory img { filter: none; }
+    .theme-sepia img { filter: sepia(0.32) contrast(0.95) brightness(0.95); }
+    .theme-night .book-page:not(.paywall-page) { background-color: #161618; }
+    .theme-night img { filter: invert(0.9) hue-rotate(180deg) contrast(0.94) brightness(0.94); }
+
+    input[type="range"].cp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].cp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #c8a97e;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="flex h-screen flex-col overflow-hidden antialiased select-none">
+
+  <!-- Top Minimal Studio Bar -->
+  <header class="z-30 flex items-center justify-between gap-2 border-b border-white/[0.07] bg-[#0d0d10]/95 px-4 py-3 backdrop-blur-md sm:px-6">
+    <div class="flex min-w-0 items-center gap-3">
+      <a href="/" class="shrink-0 rounded-full border border-white/10 px-3.5 py-1.5 text-xs tracking-wider text-[#a19b92] transition hover:border-[#c8a97e]/50 hover:text-[#f2ede4]">
+        &larr; Library
+      </a>
+      <div class="hidden min-w-0 lg:block">
+        <h1 class="font-serif-editorial truncate text-xl font-medium tracking-wide text-[#f2ede4]">{{ book.title }}</h1>
+        <p class="truncate text-[11px] font-light text-[#7a756d]">{{ book.author }}</p>
+      </div>
+    </div>
+
+    <!-- Center Status & Preview Pill -->
+    <div class="flex items-center gap-2.5 text-xs">
+      {% if is_preview_locked %}
+        <button id="headerUnlockBtn"
+          class="rounded-full bg-[#c8a97e] px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[#0a0a0c] transition hover:bg-[#d8be98]">
+          Unlock &middot; ₹{{ price_rupees }}
+        </button>
+      {% elif current_user %}
+        <span id="saveIndicator" class="hidden text-[11px] tracking-wider text-[#8d877e] sm:inline">Synced</span>
+      {% else %}
+        <a href="/login?next=/reader/{{ book.id }}" class="hidden text-[11px] tracking-wider text-[#c8a97e] hover:underline sm:inline">Sign in to save</a>
+      {% endif %}
+
+      <span class="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1 text-[11px] tracking-[0.14em] text-[#e6dfd3]">
+        <span id="currentPage">{{ last_page }}</span> / {{ allowed_limit }}{% if is_preview_locked %} <span class="text-[#8d877e]">({{ book.total_pages }} total)</span>{% endif %}
+      </span>
+    </div>
+
+    <!-- Right Tools -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="timerBtn" title="Focus Timer (Click: start/pause, Double-click: reset)"
+        class="hidden rounded-full border border-white/10 px-3 py-1.5 text-[11px] tracking-widest text-[#a19b92] transition hover:border-[#c8a97e]/50 hover:text-[#f2ede4] xl:inline-flex">
+        00:00
+      </button>
+
+      <button id="hdInspectBtn" title="Open crisp full-resolution page viewer (H)"
+        class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-[#a19b92] transition hover:border-[#c8a97e]/60 hover:text-[#f2ede4]">
+        HD View
+      </button>
+
+      {% if current_user %}
+        <button id="bookmarkToggleBtn" title="Bookmark this page (B)"
+          class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-[#a19b92] transition hover:border-[#c8a97e]/60 hover:text-[#f2ede4]">
+          &#9734; <span class="hidden sm:inline">Mark</span>
+        </button>
+        <button id="openBookmarksBtn" title="Saved Bookmarks"
+          class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-[#a19b92] transition hover:border-white/25 hover:text-[#f2ede4]">
+          Marks (<span id="bookmarkCount">{{ bookmarks|length }}</span>)
+        </button>
+      {% endif %}
+
+      <button id="openTranslateBtn" title="Translate Page into 10 Indian Languages (T)"
+        class="rounded-full border border-[#c8a97e]/50 bg-[#c8a97e]/10 px-3.5 py-1.5 text-xs font-medium tracking-wider text-[#c8a97e] transition hover:bg-[#c8a97e] hover:text-[#0a0a0c]">
+        Translate
+      </button>
+
+      <button id="fullscreenBtn" title="Fullscreen (F)"
+        class="hidden rounded-full border border-white/10 px-3 py-1.5 text-xs text-[#a19b92] transition hover:border-white/25 hover:text-[#f2ede4] sm:inline-flex">
+        &#x26F6;
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage + Slide-Over Drawers -->
+  <div class="relative flex flex-1 overflow-hidden">
+    <main id="stageArea" class="theme-ivory relative flex flex-1 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,_#16151a_0%,_#09090b_70%)]">
+      <div id="zoomWrap" class="origin-center will-change-transform">
+        <div id="flipbookHost" class="flex items-center justify-center"></div>
+      </div>
+
+      <div id="panOverlay" class="absolute inset-0 z-10 hidden cursor-grab active:cursor-grabbing"></div>
+
+      <div id="zoomHintPill" class="absolute top-3 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-3 rounded-full border border-[#c8a97e]/40 bg-[#121216]/95 px-4 py-1.5 text-[11px] text-[#e8dcc8] shadow-lg backdrop-blur">
+        <span>Drag to pan &middot; <span id="zoomHintPct">125%</span></span>
+        <button id="resetZoomPillBtn" class="font-medium text-[#c8a97e] hover:underline">Reset (0)</button>
+      </div>
+
+      <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#c8a97e]/40 bg-[#141418]/95 px-4 py-1.5 text-xs tracking-wider text-[#e8dcc8] opacity-0 shadow-xl transition duration-300"></div>
+    </main>
+
+    <!-- Slide-Over Drawer: 10-Language Indian Translator -->
+    <aside id="translateDrawer" class="z-20 hidden w-full max-w-md flex-col border-l border-white/[0.08] bg-[#101014] shadow-2xl sm:w-[400px]">
+      <div class="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.24em] text-[#c8a97e]">Language Studio</p>
+          <h2 class="font-serif-editorial text-2xl text-[#f2ede4]">Indian Languages</h2>
+        </div>
+        <button id="closeTranslateBtn" class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-[#8d877e] hover:text-white">&times;</button>
+      </div>
+
+      <div class="flex flex-1 flex-col gap-4 overflow-y-auto p-5 select-text">
+        <div id="spreadPagePicker" class="hidden">
+          <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Page to Translate</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="pickLeftPageBtn" class="rounded-xl border border-[#c8a97e] bg-[#c8a97e]/15 py-2 text-xs font-medium text-[#f2ede4]">
+              Left &middot; p. <span id="leftPageNum">2</span>
+            </button>
+            <button id="pickRightPageBtn" class="rounded-xl border border-white/10 bg-[#0a0a0c] py-2 text-xs text-[#a19b92] hover:border-white/25">
+              Right &middot; p. <span id="rightPageNum">3</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Target Language (10 Indian)</label>
+          <select id="langSelect"
+            class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-3.5 py-2.5 text-sm text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none">
+            {% for lang in languages %}
+              <option value="{{ lang.code }}" {% if lang.code == 'kn' %}selected{% endif %}>
+                {{ lang.name }} — {{ lang.native }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button id="runTranslateBtn"
+            class="flex-1 rounded-full bg-[#c8a97e] px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#0a0a0c] transition hover:bg-[#d8be98] disabled:opacity-40">
+            Translate Page <span id="translatePageNum">{{ last_page }}</span>
+          </button>
+          <label class="flex cursor-pointer items-center gap-1.5 text-[11px] text-[#a19b92]">
+            <input id="autoSyncTranslate" type="checkbox" class="accent-[#c8a97e]" />
+            Auto
+          </label>
+        </div>
+
+        <div class="flex flex-1 flex-col rounded-xl border border-white/[0.08] bg-[#0a0a0c] p-4">
+          <div class="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-2">
+            <div class="flex items-center gap-2">
+              <button id="tabTranslated" class="text-[11px] font-medium uppercase tracking-[0.14em] text-[#c8a97e]">Translated</button>
+              <span class="text-white/15">|</span>
+              <button id="tabOriginal" class="text-[11px] uppercase tracking-[0.14em] text-[#7a756d] hover:text-[#f2ede4]">Original</button>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button id="speakBtn" class="text-[11px] text-[#a19b92] hover:text-[#f2ede4]">Listen</button>
+              <button id="copyTransBtn" class="text-[11px] text-[#a19b92] hover:text-[#f2ede4]">Copy</button>
+            </div>
+          </div>
+          <p id="translatedMeta" class="mb-2 text-[11px] text-[#7a756d]">Ready</p>
+          <div id="translatedOutput" class="max-h-80 flex-1 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-[#ece6dc]">
+            Click "Translate Page" to convert the current PDF page into your chosen language.
+          </div>
+        </div>
+
+        <details class="rounded-xl border border-white/[0.07] bg-[#0d0d10] p-3">
+          <summary class="cursor-pointer text-[11px] uppercase tracking-[0.16em] text-[#8d877e] hover:text-[#f2ede4]">
+            Or Paste Text Manually
+          </summary>
+          <textarea id="customTextInput" rows="3" placeholder="Paste any sentence or paragraph to translate..."
+            class="mt-3 w-full rounded-lg border border-white/10 bg-[#09090b] p-2.5 text-xs text-[#f2ede4] placeholder-[#56524b] focus:border-[#c8a97e] focus:outline-none"></textarea>
+          <button id="translateCustomBtn"
+            class="mt-2 w-full rounded-full border border-[#c8a97e]/50 py-1.5 text-[11px] uppercase tracking-[0.14em] text-[#c8a97e] hover:bg-[#c8a97e] hover:text-[#0a0a0c]">
+            Translate Pasted Text
+          </button>
+        </details>
+      </div>
+    </aside>
+
+    <!-- Slide-Over Drawer: Saved Bookmarks -->
+    <aside id="bookmarksDrawer" class="z-20 hidden w-full max-w-xs flex-col border-l border-white/[0.08] bg-[#101014] shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.24em] text-[#c8a97e]">Saved Places</p>
+          <h2 class="font-serif-editorial text-2xl text-[#f2ede4]">Bookmarks</h2>
+        </div>
+        <button id="closeBookmarksBtn" class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-[#8d877e] hover:text-white">&times;</button>
+      </div>
+      <div id="bookmarksList" class="flex-1 space-y-2 overflow-y-auto p-4"></div>
+    </aside>
+  </div>
+
+  <!-- HD Crisp Full-Resolution Page Modal -->
+  <div id="hdModal" class="fixed inset-0 z-50 hidden flex-col bg-[#08080a]/95 backdrop-blur-md">
+    <div class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3">
+      <div class="flex items-center gap-3">
+        <span class="text-xs uppercase tracking-[0.2em] text-[#c8a97e]">HD Crisp View</span>
+        <span id="hdPageLabel" class="text-xs text-[#a19b92]">Page 1</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="hdPrevBtn" class="rounded-full border border-white/10 px-3 py-1 text-xs text-[#e6dfd3] hover:border-[#c8a97e]">&larr; Prev</button>
+        <button id="hdNextBtn" class="rounded-full border border-white/10 px-3 py-1 text-xs text-[#e6dfd3] hover:border-[#c8a97e]">Next &rarr;</button>
+        <span class="mx-1 h-4 w-px bg-white/10"></span>
+        <button id="hdZoomOutBtn" class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-[#a19b92] hover:text-white">&minus;</button>
+        <button id="hdZoomResetBtn" class="min-w-[3.2rem] rounded-full border border-white/10 px-2 py-1 text-[11px] text-[#e6dfd3]">100%</button>
+        <button id="hdZoomInBtn" class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-[#a19b92] hover:text-white">+</button>
+        <button id="closeHdBtn" class="ml-2 rounded-full border border-white/15 px-3 py-1 text-xs text-[#f2ede4] hover:border-[#c8a97e]">Close (Esc)</button>
+      </div>
+    </div>
+    <div id="hdScrollArea" class="flex-1 overflow-auto p-6 text-center">
+      <img id="hdImage" src="" alt="HD Page" class="mx-auto rounded-lg bg-white shadow-2xl transition-all duration-150" style="width: 780px; max-width: none;" />
+    </div>
+  </div>
+
+  <!-- UNLOCK FULL EDITION PAYWALL MODAL -->
+  <div id="paywallModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-[#c8a97e]/35 bg-[#121216] p-8 text-center shadow-[0_30px_90px_rgba(0,0,0,0.85)]">
+      <p class="mb-2 text-[10px] uppercase tracking-[0.28em] text-[#c8a97e]">End of Free Preview</p>
+      <h2 class="font-serif-editorial text-3xl font-medium text-[#f2ede4]">{{ book.title }}</h2>
+      <p class="mt-1 text-xs text-[#8d877e]">by {{ book.author }}</p>
+
+      <div class="my-6 rounded-xl border border-white/[0.08] bg-[#0a0a0d] p-4 text-left text-xs text-[#b6b0a6] space-y-2">
+        <div class="flex justify-between">
+          <span>Preview Unlocked</span>
+          <span class="text-[#f2ede4]">Pages 1 &ndash; {{ allowed_limit }}</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Full Edition</span>
+          <span class="text-[#f2ede4]">All {{ book.total_pages }} HD pages + 10-language translation</span>
+        </div>
+        <div class="flex justify-between border-t border-white/[0.07] pt-2 text-sm font-medium">
+          <span class="text-[#c8a97e]">Total</span>
+          <span class="text-[#f2ede4]">₹{{ price_rupees }}</span>
+        </div>
+      </div>
+
+      <p id="paywallError" class="mb-3 min-h-[1rem] text-xs text-red-400"></p>
+
+      {% if current_user %}
+        <button id="confirmUnlockBtn"
+          class="w-full rounded-full bg-[#c8a97e] py-3 text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0c] transition hover:bg-[#d8be98] disabled:opacity-40">
+          Unlock Full Edition &middot; ₹{{ price_rupees }}
+        </button>
+        <p class="mt-2.5 text-[11px] text-[#6f6a62]">Sandbox checkout &middot; Recorded live in Neon PostgreSQL</p>
+      {% else %}
+        <a href="/login?next=/reader/{{ book.id }}"
+          class="block w-full rounded-full bg-[#c8a97e] py-3 text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0c] transition hover:bg-[#d8be98]">
+          Sign In to Unlock &middot; ₹{{ price_rupees }}
+        </a>
+      {% endif %}
+
+      <button id="closePaywallBtn" class="mt-4 text-xs tracking-wider text-[#8d877e] hover:text-white">
+        Continue Reading Preview
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Minimal Navigation & Tools Dock -->
+  <footer class="z-30 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] bg-[#0d0d10]/95 px-4 py-3 text-xs sm:px-6">
+    <div class="flex items-center gap-1.5">
+      <button data-theme="theme-ivory" class="theme-btn rounded-full border border-[#c8a97e]/60 px-2.5 py-1 text-[11px] text-[#f2ede4]">Ivory</button>
+      <button data-theme="theme-sepia" class="theme-btn rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#8d877e] hover:text-[#f2ede4]">Sepia</button>
+      <button data-theme="theme-night" class="theme-btn rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#8d877e] hover:text-[#f2ede4]">Night</button>
+      <span class="mx-1 hidden h-4 w-px bg-white/10 sm:inline-block"></span>
+      <button id="layoutToggleBtn" class="hidden rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#a19b92] hover:border-white/25 hover:text-[#f2ede4] sm:inline-flex">
+        Spread
+      </button>
+    </div>
+
+    <div class="flex flex-1 items-center justify-center gap-2.5 max-w-lg">
+      <button id="prevBtn" class="rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-[#e6dfd3] transition hover:border-[#c8a97e]/60">&larr;</button>
+      <input id="pageScrubber" type="range" min="1" max="{{ allowed_limit }}" value="{{ last_page }}"
+        class="cp-slider hidden w-full max-w-xs sm:block" />
+      <form id="jumpForm" class="flex items-center gap-1.5">
+        <input id="jumpInput" type="number" min="1" max="{{ book.total_pages }}" value="{{ last_page }}"
+          class="w-16 rounded-full border border-white/10 bg-[#09090b] px-2 py-1 text-center text-xs text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none" />
+        <button type="submit" class="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#c8a97e] hover:border-[#c8a97e]">Go</button>
+      </form>
+      <button id="nextBtn" class="rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-[#e6dfd3] transition hover:border-[#c8a97e]/60">&rarr;</button>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button id="zoomOutBtn" title="Zoom Out (-)" class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-[#a19b92] hover:border-[#c8a97e] hover:text-white">&minus;</button>
+      <button id="zoomLabel" title="Click to reset zoom (0)" class="w-12 rounded-full border border-white/10 py-1 text-center text-[11px] text-[#e6dfd3] hover:border-[#c8a97e]">100%</button>
+      <button id="zoomInBtn" title="Zoom In (+)" class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-[#a19b92] hover:border-[#c8a97e] hover:text-white">+</button>
+    </div>
+  </footer>
+
+  <script>
+    const BOOK_ID = {{ book.id }};
+    const TOTAL_PAGES = {{ book.total_pages }};
+    const ALLOWED_LIMIT = {{ allowed_limit }};
+    const IS_PREVIEW_LOCKED = {{ "true" if is_preview_locked else "false" }};
+    const IS_AUTHENTICATED = {{ "true" if current_user else "false" }};
+    const PRICE_RUPEES = {{ price_rupees }};
+    const PAGES_DATA = {{ pages_data | tojson }};
+
+    let currentPage = {{ last_page }};
+    let selectedTranslatePage = {{ last_page }};
+    let bookmarks = new Set({{ bookmarks | tojson }});
+    let singlePageMode = false;
+    let zoomLevel = 1.0;
+    let panX = 0;
+    let panY = 0;
+    let isPanning = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let pageFlip = null;
+    let saveTimer = null;
+
+    let lastTranslatedText = "";
+    let lastOriginalText = "";
+    let activeTransTab = "translated";
+    let isSpeaking = false;
+
+    const stageArea = document.getElementById("stageArea");
+    const zoomWrap = document.getElementById("zoomWrap");
+    const panOverlay = document.getElementById("panOverlay");
+    const zoomHintPill = document.getElementById("zoomHintPill");
+    const zoomHintPct = document.getElementById("zoomHintPct");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const flipbookHost = document.getElementById("flipbookHost");
+    const currentPageEl = document.getElementById("currentPage");
+    const jumpInput = document.getElementById("jumpInput");
+    const pageScrubber = document.getElementById("pageScrubber");
+    const saveIndicator = document.getElementById("saveIndicator");
+    const bookmarkToggleBtn = document.getElementById("bookmarkToggleBtn");
+    const bookmarkCountEl = document.getElementById("bookmarkCount");
+    const translatePageNum = document.getElementById("translatePageNum");
+    const toastEl = document.getElementById("toast");
+    const paywallModal = document.getElementById("paywallModal");
+
+    const SPEECH_LOCALES = {
+      en: "en-IN", hi: "hi-IN", kn: "kn-IN", ta: "ta-IN", te: "te-IN",
+      ml: "ml-IN", mr: "mr-IN", bn: "bn-IN", gu: "gu-IN", pa: "pa-IN",
+    };
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("opacity-0");
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.add("opacity-0"), 2200);
+    }
+
+    function openPaywallModal() {
+      paywallModal.classList.remove("hidden");
+      paywallModal.classList.add("flex");
+    }
+    function closePaywallModal() {
+      paywallModal.classList.add("hidden");
+      paywallModal.classList.remove("flex");
+    }
+
+    document.getElementById("headerUnlockBtn")?.addEventListener("click", openPaywallModal);
+    document.getElementById("closePaywallBtn")?.addEventListener("click", closePaywallModal);
+
+    document.getElementById("confirmUnlockBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("confirmUnlockBtn");
+      const errEl = document.getElementById("paywallError");
+      btn.disabled = true;
+      errEl.textContent = "";
+      try {
+        const res = await fetch(`/api/commerce/purchase/${BOOK_ID}`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Unlock failed");
+        window.location.reload();
+      } catch (err) {
+        errEl.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+
+    // --- 1. Auto-Sized High-Clarity Flipbook Mounting ---
+    function computePageDimensions() {
+      const availH = Math.max(420, stageArea.clientHeight - 36);
+      const availW = Math.max(300, stageArea.clientWidth - 40);
+      const ratio = 0.72;
+
+      let pageH = Math.min(availH, 860);
+      let pageW = Math.floor(pageH * ratio);
+
+      if (singlePageMode) {
+        if (pageW > availW) {
+          pageW = availW;
+          pageH = Math.floor(pageW / ratio);
+        }
+      } else {
+        if (pageW * 2 > availW) {
+          pageW = Math.floor(availW / 2);
+          pageH = Math.floor(pageW / ratio);
+        }
+      }
+      return { width: Math.max(260, pageW), height: Math.max(360, pageH) };
+    }
+
+    function mountFlipbook(startAtPage) {
+      if (pageFlip) {
+        try { pageFlip.destroy(); } catch (_) {}
+      }
+      flipbookHost.innerHTML = "";
+
+      const bookEl = document.createElement("div");
+      bookEl.id = "flipbook";
+      bookEl.className = "shadow-[0_25px_80px_rgba(0,0,0,0.85)]";
+
+      PAGES_DATA.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = "book-page flex items-center justify-center";
+        div.dataset.density = (idx === 0 || (!IS_PREVIEW_LOCKED && idx === PAGES_DATA.length - 1)) ? "hard" : "soft";
+
+        const img = document.createElement("img");
+        img.src = p.image_url;
+        img.alt = `Page ${p.page_number}`;
+        img.loading = Math.abs(p.page_number - startAtPage) <= 4 ? "eager" : "lazy";
+        img.draggable = false;
+        img.className = "h-full w-full object-contain pointer-events-none";
+
+        div.appendChild(img);
+        bookEl.appendChild(div);
+      });
+
+      if (IS_PREVIEW_LOCKED) {
+        const lockDiv = document.createElement("div");
+        lockDiv.className = "book-page paywall-page flex flex-col items-center justify-center p-8 text-center";
+        lockDiv.dataset.density = "hard";
+        lockDiv.innerHTML = `
+          <div class="flex h-full w-full flex-col items-center justify-center rounded-lg border border-[#c8a97e]/30 px-6">
+            <p class="mb-2 text-[10px] uppercase tracking-[0.28em] text-[#c8a97e]">Preview Complete</p>
+            <h3 class="font-serif-editorial mb-3 text-3xl text-[#f2ede4]">Unlock Full Edition</h3>
+            <p class="mb-6 max-w-xs text-xs leading-relaxed text-[#9e988e]">
+              You have reached the end of the ${ALLOWED_LIMIT}-page preview. Unlock all ${TOTAL_PAGES} HD pages and 10-language translation.
+            </p>
+            <button type="button" onclick="openPaywallModal()"
+              class="rounded-full bg-[#c8a97e] px-6 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#0a0a0c] hover:bg-[#d8be98]">
+              Unlock for ₹${PRICE_RUPEES}
+            </button>
+          </div>
+        `;
+        bookEl.appendChild(lockDiv);
+      }
+
+      flipbookHost.appendChild(bookEl);
+
+      const dims = computePageDimensions();
+      const startIndex = Math.max(0, Math.min(startAtPage - 1, PAGES_DATA.length - 1));
+
+      pageFlip = new St.PageFlip(bookEl, {
+        width: dims.width,
+        height: dims.height,
+        size: "fixed",
+        maxShadowOpacity: 0.45,
+        showCover: !singlePageMode,
+        usePortrait: singlePageMode,
+        startPage: startIndex,
+        mobileScrollSupport: false,
+      });
+
+      pageFlip.loadFromHTML(bookEl.querySelectorAll(".book-page"));
+
+      if (startIndex > 0) {
+        setTimeout(() => {
+          try { pageFlip.turnToPage(startIndex); } catch (_) {}
+        }, 60);
+      }
+
+      pageFlip.on("flip", (e) => {
+        const landedIndex = e.data;
+        if (IS_PREVIEW_LOCKED && landedIndex >= ALLOWED_LIMIT) {
+          currentPage = ALLOWED_LIMIT;
+          openPaywallModal();
+          syncPageUI();
+          return;
+        }
+        currentPage = Math.min(landedIndex + 1, ALLOWED_LIMIT);
+        selectedTranslatePage = currentPage;
+        panX = 0;
+        panY = 0;
+        applyZoomTransform();
+        syncPageUI();
+        scheduleProgressSave();
+
+        if (
+          !document.getElementById("translateDrawer").classList.contains("hidden") &&
+          document.getElementById("autoSyncTranslate").checked
+        ) {
+          runPageTranslation();
+        }
+      });
+
+      syncPageUI();
+    }
+
+    function updateSpreadPicker() {
+      const picker = document.getElementById("spreadPagePicker");
+      const hasRightPage = !singlePageMode && currentPage > 1 && currentPage < ALLOWED_LIMIT;
+
+      if (hasRightPage) {
+        picker.classList.remove("hidden");
+        document.getElementById("leftPageNum").textContent = currentPage;
+        document.getElementById("rightPageNum").textContent = currentPage + 1;
+        if (selectedTranslatePage !== currentPage && selectedTranslatePage !== currentPage + 1) {
+          selectedTranslatePage = currentPage;
+        }
+        highlightSpreadButtons();
+      } else {
+        picker.classList.add("hidden");
+        selectedTranslatePage = currentPage;
+      }
+      translatePageNum.textContent = selectedTranslatePage;
+    }
+
+    function highlightSpreadButtons() {
+      const leftBtn = document.getElementById("pickLeftPageBtn");
+      const rightBtn = document.getElementById("pickRightPageBtn");
+      const isLeft = selectedTranslatePage === currentPage;
+
+      leftBtn.className = isLeft
+        ? "rounded-xl border border-[#c8a97e] bg-[#c8a97e]/15 py-2 text-xs font-medium text-[#f2ede4]"
+        : "rounded-xl border border-white/10 bg-[#0a0a0c] py-2 text-xs text-[#a19b92] hover:border-white/25";
+      rightBtn.className = !isLeft
+        ? "rounded-xl border border-[#c8a97e] bg-[#c8a97e]/15 py-2 text-xs font-medium text-[#f2ede4]"
+        : "rounded-xl border border-white/10 bg-[#0a0a0c] py-2 text-xs text-[#a19b92] hover:border-white/25";
+      translatePageNum.textContent = selectedTranslatePage;
+    }
+
+    document.getElementById("pickLeftPageBtn").addEventListener("click", () => {
+      selectedTranslatePage = currentPage;
+      highlightSpreadButtons();
+      runPageTranslation(null);
+    });
+    document.getElementById("pickRightPageBtn").addEventListener("click", () => {
+      selectedTranslatePage = Math.min(currentPage + 1, ALLOWED_LIMIT);
+      highlightSpreadButtons();
+      runPageTranslation(null);
+    });
+
+    function syncPageUI() {
+      currentPageEl.textContent = currentPage;
+      jumpInput.value = currentPage;
+      pageScrubber.value = currentPage;
+      updateSpreadPicker();
+
+      if (bookmarkToggleBtn) {
+        const isMarked = bookmarks.has(currentPage);
+        bookmarkToggleBtn.innerHTML = isMarked
+          ? '&#9733; <span class="hidden sm:inline">Marked</span>'
+          : '&#9734; <span class="hidden sm:inline">Mark</span>';
+        bookmarkToggleBtn.classList.toggle("border-[#c8a97e]", isMarked);
+        bookmarkToggleBtn.classList.toggle("text-[#c8a97e]", isMarked);
+      }
+    }
+
+    // --- 2. Smooth Zoom + Drag-to-Pan ---
+    function applyZoomTransform() {
+      if (zoomLevel <= 1.0) {
+        panX = 0;
+        panY = 0;
+      }
+      zoomWrap.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomLevel})`;
+      const pct = `${Math.round(zoomLevel * 100)}%`;
+      zoomLabel.textContent = pct;
+      zoomHintPct.textContent = pct;
+
+      const zoomedIn = zoomLevel > 1.01;
+      panOverlay.classList.toggle("hidden", !zoomedIn);
+      zoomHintPill.classList.toggle("hidden", !zoomedIn);
+      zoomHintPill.classList.toggle("flex", zoomedIn);
+    }
+
+    function setZoom(nextZoom) {
+      zoomLevel = Math.max(0.7, Math.min(2.5, +nextZoom.toFixed(2)));
+      applyZoomTransform();
+    }
+
+    function resetZoom() {
+      zoomLevel = 1.0;
+      panX = 0;
+      panY = 0;
+      applyZoomTransform();
+    }
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => setZoom(zoomLevel + 0.2));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => setZoom(zoomLevel - 0.2));
+    zoomLabel.addEventListener("click", resetZoom);
+    document.getElementById("resetZoomPillBtn").addEventListener("click", resetZoom);
+
+    stageArea.addEventListener("wheel", (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        setZoom(zoomLevel + (e.deltaY < 0 ? 0.15 : -0.15));
+      } else if (zoomLevel > 1.01) {
+        e.preventDefault();
+        panY -= e.deltaY * 0.7;
+        panX -= e.deltaX * 0.7;
+        applyZoomTransform();
+      }
+    }, { passive: false });
+
+    panOverlay.addEventListener("pointerdown", (e) => {
+      isPanning = true;
+      panStartX = e.clientX - panX;
+      panStartY = e.clientY - panY;
+      panOverlay.setPointerCapture(e.pointerId);
+    });
+    panOverlay.addEventListener("pointermove", (e) => {
+      if (!isPanning) return;
+      panX = e.clientX - panStartX;
+      panY = e.clientY - panStartY;
+      applyZoomTransform();
+    });
+    panOverlay.addEventListener("pointerup", () => { isPanning = false; });
+    panOverlay.addEventListener("pointercancel", () => { isPanning = false; });
+
+    // --- 3. HD Crisp Full-Resolution Modal ---
+    const hdModal = document.getElementById("hdModal");
+    const hdImage = document.getElementById("hdImage");
+    const hdPageLabel = document.getElementById("hdPageLabel");
+    const hdZoomResetBtn = document.getElementById("hdZoomResetBtn");
+    let hdPage = currentPage;
+    let hdScale = 1.0;
+
+    function renderHdModal() {
+      const pageObj = PAGES_DATA[hdPage - 1];
+      if (!pageObj) return;
+      hdImage.src = pageObj.image_url;
+      hdPageLabel.textContent = `Page ${hdPage} / ${ALLOWED_LIMIT}`;
+      hdImage.style.width = `${Math.round(780 * hdScale)}px`;
+      hdZoomResetBtn.textContent = `${Math.round(hdScale * 100)}%`;
+    }
+
+    function openHdModal() {
+      hdPage = Math.min(selectedTranslatePage || currentPage, ALLOWED_LIMIT);
+      hdScale = 1.0;
+      renderHdModal();
+      hdModal.classList.remove("hidden");
+      hdModal.classList.add("flex");
+    }
+
+    function closeHdModal() {
+      hdModal.classList.add("hidden");
+      hdModal.classList.remove("flex");
+    }
+
+    document.getElementById("hdInspectBtn").addEventListener("click", openHdModal);
+    document.getElementById("closeHdBtn").addEventListener("click", closeHdModal);
+    document.getElementById("hdPrevBtn").addEventListener("click", () => {
+      if (hdPage > 1) { hdPage--; renderHdModal(); }
+    });
+    document.getElementById("hdNextBtn").addEventListener("click", () => {
+      if (hdPage < ALLOWED_LIMIT) {
+        hdPage++;
+        renderHdModal();
+      } else if (IS_PREVIEW_LOCKED) {
+        closeHdModal();
+        openPaywallModal();
+      }
+    });
+    document.getElementById("hdZoomInBtn").addEventListener("click", () => {
+      hdScale = Math.min(2.5, +(hdScale + 0.25).toFixed(2));
+      renderHdModal();
+    });
+    document.getElementById("hdZoomOutBtn").addEventListener("click", () => {
+      hdScale = Math.max(0.6, +(hdScale - 0.25).toFixed(2));
+      renderHdModal();
+    });
+    hdZoomResetBtn.addEventListener("click", () => { hdScale = 1.0; renderHdModal(); });
+
+    // --- 4. Authenticated Auto-Resume Persistence ---
+    function scheduleProgressSave() {
+      if (!IS_AUTHENTICATED) return;
+      if (saveIndicator) saveIndicator.textContent = "Saving...";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => persistProgress(false), 350);
+    }
+
+    async function persistProgress(useKeepalive = false) {
+      if (!IS_AUTHENTICATED) return;
+      try {
+        const res = await fetch(`/api/reader/${BOOK_ID}/progress`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            last_page: currentPage,
+            bookmarks: Array.from(bookmarks).sort((a, b) => a - b),
+          }),
+          keepalive: useKeepalive,
+        });
+        if (res.ok && !useKeepalive && saveIndicator) {
+          saveIndicator.textContent = `Saved · p. ${currentPage}`;
+        }
+      } catch (_) {
+        if (!useKeepalive && saveIndicator) saveIndicator.textContent = "Offline";
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") persistProgress(true);
+    });
+    window.addEventListener("pagehide", () => persistProgress(true));
+
+    // --- 5. Bookmarks ---
+    function renderBookmarksList() {
+      const container = document.getElementById("bookmarksList");
+      if (!container || !bookmarkCountEl) return;
+      const sorted = Array.from(bookmarks).sort((a, b) => a - b);
+      bookmarkCountEl.textContent = sorted.length;
+
+      if (sorted.length === 0) {
+        container.innerHTML = '<p class="py-10 text-center text-xs text-[#7a756d]">No bookmarks yet. Press B or click Mark on any page.</p>';
+        return;
+      }
+
+      container.innerHTML = sorted.map((p) => `
+        <div class="flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#0b0b0e] px-4 py-3">
+          <button onclick="jumpToPage(${p})" class="text-left text-sm text-[#f2ede4] hover:text-[#c8a97e]">
+            Page ${p}
+          </button>
+          <button onclick="removeBookmark(${p})" class="text-xs text-[#7a756d] hover:text-red-400">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    function toggleCurrentBookmark() {
+      if (!IS_AUTHENTICATED) return showToast("Sign in to save bookmarks");
+      if (bookmarks.has(currentPage)) {
+        bookmarks.delete(currentPage);
+        showToast(`Removed bookmark · Page ${currentPage}`);
+      } else {
+        bookmarks.add(currentPage);
+        showToast(`Bookmarked · Page ${currentPage}`);
+      }
+      syncPageUI();
+      renderBookmarksList();
+      persistProgress(false);
+    }
+
+    window.removeBookmark = (p) => {
+      bookmarks.delete(p);
+      syncPageUI();
+      renderBookmarksList();
+      persistProgress(false);
+    };
+
+    window.jumpToPage = (target) => {
+      if (IS_PREVIEW_LOCKED && target > ALLOWED_LIMIT) {
+        openPaywallModal();
+        showToast(`Free preview ends at Page ${ALLOWED_LIMIT}`);
+        jumpInput.value = currentPage;
+        return;
+      }
+      const clamped = Math.max(1, Math.min(target, ALLOWED_LIMIT));
+      currentPage = clamped;
+      selectedTranslatePage = clamped;
+      pageFlip.turnToPage(clamped - 1);
+      syncPageUI();
+      scheduleProgressSave();
+    };
+
+    // --- 6. 10-Language Indian Translator & Read Aloud ---
+    function renderTransTab() {
+      const outputEl = document.getElementById("translatedOutput");
+      const tBtn = document.getElementById("tabTranslated");
+      const oBtn = document.getElementById("tabOriginal");
+
+      if (activeTransTab === "translated") {
+        tBtn.className = "text-[11px] font-medium uppercase tracking-[0.14em] text-[#c8a97e]";
+        oBtn.className = "text-[11px] uppercase tracking-[0.14em] text-[#7a756d] hover:text-[#f2ede4]";
+        if (lastTranslatedText) outputEl.textContent = lastTranslatedText;
+      } else {
+        oBtn.className = "text-[11px] font-medium uppercase tracking-[0.14em] text-[#c8a97e]";
+        tBtn.className = "text-[11px] uppercase tracking-[0.14em] text-[#7a756d] hover:text-[#f2ede4]";
+        outputEl.textContent = lastOriginalText || "No extracted source text for this page.";
+      }
+    }
+
+    document.getElementById("tabTranslated").addEventListener("click", () => {
+      activeTransTab = "translated";
+      renderTransTab();
+    });
+    document.getElementById("tabOriginal").addEventListener("click", () => {
+      activeTransTab = "original";
+      renderTransTab();
+    });
+
+    async function runPageTranslation(customText = null) {
+      const langSelect = document.getElementById("langSelect");
+      const outputEl = document.getElementById("translatedOutput");
+      const metaEl = document.getElementById("translatedMeta");
+      const runBtn = document.getElementById("runTranslateBtn");
+
+      runBtn.disabled = true;
+      metaEl.textContent = "Translating...";
+      outputEl.textContent = "Converting text cleanly...";
+
+      try {
+        const res = await fetch(`/api/reader/${BOOK_ID}/translate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            page_number: selectedTranslatePage,
+            target_lang: langSelect.value,
+            custom_text: customText,
+          }),
+        });
+        const data = await res.json();
+        if (res.status === 402) {
+          openPaywallModal();
+          throw new Error(data.detail || "Unlock to translate this page.");
+        }
+        if (!res.ok) throw new Error(data.detail || "Translation failed");
+
+        if (!data.has_text) {
+          lastTranslatedText = "";
+          lastOriginalText = "";
+          metaEl.textContent = "No Embedded Text on This Page";
+          outputEl.textContent = data.message;
+        } else {
+          lastTranslatedText = data.translated_text;
+          lastOriginalText = data.original_text;
+          activeTransTab = "translated";
+          metaEl.textContent = `${data.language_name} (${data.language_native}) · Page ${data.page_number}`;
+          renderTransTab();
+        }
+      } catch (err) {
+        metaEl.textContent = "Translation Notice";
+        outputEl.textContent = err.message;
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    document.getElementById("runTranslateBtn").addEventListener("click", () => runPageTranslation(null));
+    document.getElementById("langSelect").addEventListener("change", () => {
+      if (lastTranslatedText) runPageTranslation(null);
+    });
+    document.getElementById("translateCustomBtn").addEventListener("click", () => {
+      const txt = document.getElementById("customTextInput").value.trim();
+      if (!txt) return showToast("Paste some text first");
+      runPageTranslation(txt);
+    });
+
+    document.getElementById("copyTransBtn").addEventListener("click", async () => {
+      const text = document.getElementById("translatedOutput").textContent;
+      await navigator.clipboard.writeText(text);
+      showToast("Copied to clipboard");
+    });
+
+    const speakBtn = document.getElementById("speakBtn");
+    speakBtn.addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) return showToast("Speech not supported in this browser");
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        isSpeaking = false;
+        speakBtn.textContent = "Listen";
+        return;
+      }
+      const text = document.getElementById("translatedOutput").textContent;
+      if (!text.trim()) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = SPEECH_LOCALES[document.getElementById("langSelect").value] || "en-IN";
+      utter.onend = () => { isSpeaking = false; speakBtn.textContent = "Listen"; };
+      utter.onerror = () => { isSpeaking = false; speakBtn.textContent = "Listen"; };
+      isSpeaking = true;
+      speakBtn.textContent = "Stop";
+      window.speechSynthesis.speak(utter);
+    });
+
+    // --- 7. Drawers, Themes, Layout, Timer, Resize ---
+    const translateDrawer = document.getElementById("translateDrawer");
+    const bookmarksDrawer = document.getElementById("bookmarksDrawer");
+
+    function closeAllDrawers() {
+      translateDrawer.classList.add("hidden");
+      translateDrawer.classList.remove("flex");
+      bookmarksDrawer.classList.add("hidden");
+      bookmarksDrawer.classList.remove("flex");
+    }
+
+    document.getElementById("openTranslateBtn").addEventListener("click", () => {
+      const isOpen = !translateDrawer.classList.contains("hidden");
+      closeAllDrawers();
+      if (!isOpen) {
+        translateDrawer.classList.remove("hidden");
+        translateDrawer.classList.add("flex");
+        updateSpreadPicker();
+      }
+      setTimeout(() => mountFlipbook(currentPage), 80);
+    });
+    document.getElementById("closeTranslateBtn").addEventListener("click", () => {
+      closeAllDrawers();
+      setTimeout(() => mountFlipbook(currentPage), 80);
+    });
+
+    document.getElementById("openBookmarksBtn")?.addEventListener("click", () => {
+      const isOpen = !bookmarksDrawer.classList.contains("hidden");
+      closeAllDrawers();
+      if (!isOpen) {
+        renderBookmarksList();
+        bookmarksDrawer.classList.remove("hidden");
+        bookmarksDrawer.classList.add("flex");
+      }
+      setTimeout(() => mountFlipbook(currentPage), 80);
+    });
+    document.getElementById("closeBookmarksBtn")?.addEventListener("click", () => {
+      closeAllDrawers();
+      setTimeout(() => mountFlipbook(currentPage), 80);
+    });
+
+    bookmarkToggleBtn?.addEventListener("click", toggleCurrentBookmark);
+
+    document.querySelectorAll(".theme-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stageArea.classList.remove("theme-ivory", "theme-sepia", "theme-night");
+        stageArea.classList.add(btn.dataset.theme);
+        document.querySelectorAll(".theme-btn").forEach((b) => {
+          b.classList.remove("border-[#c8a97e]/60", "text-[#f2ede4]");
+          b.classList.add("border-white/10", "text-[#8d877e]");
+        });
+        btn.classList.add("border-[#c8a97e]/60", "text-[#f2ede4]");
+        btn.classList.remove("border-white/10", "text-[#8d877e]");
+      });
+    });
+
+    const layoutToggleBtn = document.getElementById("layoutToggleBtn");
+    layoutToggleBtn.addEventListener("click", () => {
+      singlePageMode = !singlePageMode;
+      layoutToggleBtn.textContent = singlePageMode ? "Single" : "Spread";
+      resetZoom();
+      mountFlipbook(currentPage);
+      showToast(singlePageMode ? "Single-page focus mode" : "Two-page book spread");
+    });
+
+    let timerSeconds = 0;
+    let timerInterval = null;
+    const timerBtn = document.getElementById("timerBtn");
+    function updateTimerText() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      timerBtn.textContent = `${m}:${s}`;
+    }
+    timerBtn.addEventListener("click", () => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerBtn.classList.remove("border-[#c8a97e]", "text-[#c8a97e]");
+      } else {
+        timerInterval = setInterval(() => { timerSeconds++; updateTimerText(); }, 1000);
+        timerBtn.classList.add("border-[#c8a97e]", "text-[#c8a97e]");
+      }
+    });
+    timerBtn.addEventListener("dblclick", () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = 0;
+      updateTimerText();
+      timerBtn.classList.remove("border-[#c8a97e]", "text-[#c8a97e]");
+    });
+
+    document.getElementById("fullscreenBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => pageFlip.flipPrev());
+    document.getElementById("nextBtn").addEventListener("click", () => pageFlip.flipNext());
+    pageScrubber.addEventListener("change", (e) => jumpToPage(parseInt(e.target.value, 10)));
+    document.getElementById("jumpForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      jumpToPage(parseInt(jumpInput.value, 10));
+    });
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => mountFlipbook(currentPage), 180);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!hdModal.classList.contains("hidden")) return closeHdModal();
+        if (!paywallModal.classList.contains("hidden")) return closePaywallModal();
+      }
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowRight") pageFlip.flipNext();
+      if (e.key === "ArrowLeft") pageFlip.flipPrev();
+      if (e.key === "+" || e.key === "=") setZoom(zoomLevel + 0.2);
+      if (e.key === "-") setZoom(zoomLevel - 0.2);
+      if (e.key === "0") resetZoom();
+      if (e.key.toLowerCase() === "b") toggleCurrentBookmark();
+      if (e.key.toLowerCase() === "t") document.getElementById("openTranslateBtn").click();
+      if (e.key.toLowerCase() === "h") openHdModal();
+      if (e.key.toLowerCase() === "f") document.getElementById("fullscreenBtn").click();
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      mountFlipbook(currentPage);
+      renderBookmarksList();
+      if (currentPage > 1) {
+        showToast(`Resumed at Page ${currentPage}`);
+      } else if (IS_PREVIEW_LOCKED) {
+        showToast(`Free preview · First ${ALLOWED_LIMIT} pages`);
+      }
+    });
+  </script>
+</body>
+</html>

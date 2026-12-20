@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chanakya Pustaka — Store &amp; Private Library</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0a0a0c;
+      color: #f2ede4;
+    }
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-[#c8a97e]/30 selection:text-[#f2ede4]">
+
+  <!-- Minimal Luxury Top Header -->
+  <header class="sticky top-0 z-30 border-b border-white/[0.07] bg-[#0a0a0c]/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+      <a href="/" class="flex items-baseline gap-3">
+        <span class="font-serif-editorial text-xl font-medium tracking-[0.12em] text-[#f2ede4] sm:text-2xl">CHANAKYA PUSTAKA</span>
+        <span class="hidden text-[10px] uppercase tracking-[0.24em] text-[#8d877e] md:inline">Store &amp; Reader</span>
+      </a>
+
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <a href="/docs" class="hidden rounded-full border border-white/10 px-3.5 py-1.5 text-[11px] tracking-wider text-[#8d877e] transition hover:border-white/25 hover:text-[#f2ede4] md:inline-flex">
+          API
+        </a>
+
+        {% if current_user %}
+          <span class="hidden text-xs text-[#a19b92] sm:inline">
+            {{ current_user.full_name }}
+          </span>
+          <button id="openUploadBtn"
+            class="rounded-full bg-[#c8a97e] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.15em] text-[#0a0a0c] transition hover:bg-[#d8be98]">
+            + Add Volume
+          </button>
+          <button id="logoutBtn"
+            class="rounded-full border border-white/10 px-3.5 py-2 text-[11px] tracking-wider text-[#a19b92] transition hover:border-red-500/50 hover:text-red-300">
+            Sign Out
+          </button>
+        {% else %}
+          <button id="quickDemoBtn"
+            class="rounded-full border border-[#c8a97e]/50 bg-[#c8a97e]/10 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#c8a97e] transition hover:bg-[#c8a97e] hover:text-[#0a0a0c]">
+            Demo Reader
+          </button>
+          <a href="/login"
+            class="rounded-full bg-[#c8a97e] px-5 py-2 text-[11px] font-medium uppercase tracking-[0.15em] text-[#0a0a0c] transition hover:bg-[#d8be98]">
+            Sign In
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-6 py-10">
+    <!-- Hero & Tabs Bar -->
+    <div class="mb-10 flex flex-col justify-between gap-6 border-b border-white/[0.07] pb-6 md:flex-row md:items-end">
+      <div>
+        <p class="mb-2 text-[11px] uppercase tracking-[0.25em] text-[#c8a97e]">
+          {% if current_user %}Curated Collection{% else %}E-Book Storefront{% endif %}
+        </p>
+        <h1 class="font-serif-editorial text-4xl font-normal tracking-wide text-[#f2ede4] sm:text-5xl">
+          Chanakya Pustaka
+        </h1>
+      </div>
+
+      <!-- My Library / Storefront Switcher -->
+      <div class="flex items-center gap-2 self-start rounded-full border border-white/[0.08] bg-[#111115] p-1 md:self-auto">
+        <button id="tabMyLibrary" type="button"
+          class="rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition">
+          My Library ({{ my_books|length }})
+        </button>
+        <button id="tabStorefront" type="button"
+          class="rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition">
+          Storefront ({{ store_books|length }})
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 1: MY LIBRARY -->
+    <section id="panelMyLibrary" class="hidden">
+      {% if not current_user %}
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-[#111115] px-6 py-20 text-center">
+          <p class="font-serif-editorial mb-2 text-3xl text-[#f2ede4]">Sign in to access your private shelf.</p>
+          <p class="mb-8 max-w-md text-sm font-light text-[#8d877e]">
+            Upload personal PDFs, sync bookmarks across sessions, and publish editions to the Chanakya Pustaka Storefront.
+          </p>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="runDemoLogin()"
+              class="rounded-full border border-[#c8a97e]/60 px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#c8a97e] transition hover:bg-[#c8a97e] hover:text-[#0a0a0c]">
+              One-Click Demo Reader
+            </button>
+            <a href="/login"
+              class="rounded-full bg-[#c8a97e] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0c] transition hover:bg-[#d8be98]">
+              Sign In / Register
+            </a>
+          </div>
+        </div>
+      {% elif not my_books %}
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-[#111115] px-6 py-20 text-center">
+          <p class="font-serif-editorial mb-2 text-3xl text-[#f2ede4]">Your personal shelf is empty.</p>
+          <p class="mb-8 max-w-md text-sm font-light text-[#8d877e]">
+            Upload a PDF or image album to read privately, or publish it to the Chanakya Pustaka Storefront with a price and 5-page preview.
+          </p>
+          <button onclick="openUploadModal()"
+            class="rounded-full border border-[#c8a97e]/60 px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#c8a97e] transition hover:bg-[#c8a97e] hover:text-[#0a0a0c]">
+            Upload First Volume
+          </button>
+        </div>
+      {% else %}
+        <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {% for book in my_books %}
+            {% set prog = progress_map.get(book.id) %}
+            {% set last_p = prog.last_page if prog else 1 %}
+            {% set pct = ((last_p / book.total_pages) * 100) | round(0) | int if book.total_pages else 0 %}
+            {% set is_owner = (current_user and book.owner_id == current_user.id) %}
+            {% set price_rs = book.price_paise // 100 %}
+
+            <article class="group flex flex-col">
+              <a href="/reader/{{ book.id }}"
+                 class="relative block aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-[#141417] shadow-[0_20px_50px_rgba(0,0,0,0.65)] transition duration-500 group-hover:border-[#c8a97e]/45">
+                {% if book.cover_key %}
+                  <img src="/api/books/{{ book.id }}/cover" alt="{{ book.title }}"
+                       class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+                {% endif %}
+
+                <!-- Top-Right Status Pill -->
+                <div class="absolute top-3 right-3 rounded-full border border-white/15 bg-black/75 px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] backdrop-blur">
+                  {% if not is_owner %}
+                    <span class="text-[#c8a97e]">Purchased</span>
+                  {% elif book.visibility == 'store' %}
+                    <span class="text-[#c8a97e]">Store &middot; {{ "Free" if price_rs == 0 else "₹" ~ price_rs }}</span>
+                  {% else %}
+                    <span class="text-[#b6b0a6]">Private</span>
+                  {% endif %}
+                </div>
+
+                <!-- Bottom Overlay + Progress -->
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 pt-12">
+                  <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#d6d0c6]">
+                    <span>{{ book.source_type }}</span>
+                    <span>{{ book.total_pages }} pp</span>
+                  </div>
+                  <div class="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-white/15">
+                    <div class="h-full bg-[#c8a97e]" style="width: {{ pct if last_p > 1 else 0 }}%"></div>
+                  </div>
+                </div>
+              </a>
+
+              <div class="mt-4 flex flex-1 flex-col justify-between">
+                <div>
+                  <h2 class="font-serif-editorial line-clamp-1 text-xl font-medium tracking-wide text-[#f2ede4]">
+                    {{ book.title }}
+                  </h2>
+                  <p class="mt-0.5 text-xs font-light text-[#8d877e]">{{ book.author }}</p>
+                </div>
+
+                <div class="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
+                  <a href="/reader/{{ book.id }}"
+                     class="text-xs font-medium uppercase tracking-[0.14em] text-[#c8a97e] transition hover:text-[#e5cfa9]">
+                    {% if last_p > 1 %}Resume &middot; p. {{ last_p }}{% else %}Read{% endif %}
+                  </a>
+
+                  {% if is_owner %}
+                    <div class="flex items-center gap-3">
+                      <button onclick="openPublishModal({{ book.id }}, '{{ book.title | replace("'", "\\'") }}', '{{ book.visibility }}', {{ price_rs }}, {{ book.preview_pages }})"
+                              class="text-[11px] tracking-wider text-[#a19b92] transition hover:text-[#c8a97e]">
+                        Publish
+                      </button>
+                      <button onclick="deleteBook({{ book.id }}, '{{ book.title | replace("'", "\\'") }}')"
+                              class="text-[11px] tracking-wider text-[#6f6a62] transition hover:text-red-400">
+                        Remove
+                      </button>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- SECTION 2: PUBLIC STOREFRONT -->
+    <section id="panelStorefront" class="hidden">
+      {% if not store_books %}
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-[#111115] px-6 py-20 text-center">
+          <p class="font-serif-editorial mb-2 text-3xl text-[#f2ede4]">No editions published to the Storefront yet.</p>
+          <p class="mb-6 max-w-md text-sm font-light text-[#8d877e]">
+            Sign in, click <strong>Publish</strong> on any book in your Library, set a price (e.g., ₹199), and it will appear on the Chanakya Pustaka Storefront with a live 5-page free preview.
+          </p>
+        </div>
+      {% else %}
+        <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {% for book in store_books %}
+            {% set price_rs = book.price_paise // 100 %}
+            {% set is_owner = (current_user and book.owner_id == current_user.id) %}
+            {% set is_bought = (book.id in purchased_ids) %}
+            {% set unlocked = (is_owner or is_bought or price_rs == 0) %}
+
+            <article class="group flex flex-col">
+              <a href="/reader/{{ book.id }}"
+                 class="relative block aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-[#141417] shadow-[0_20px_50px_rgba(0,0,0,0.65)] transition duration-500 group-hover:border-[#c8a97e]/45">
+                {% if book.cover_key %}
+                  <img src="/api/books/{{ book.id }}/cover" alt="{{ book.title }}"
+                       class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+                {% endif %}
+
+                <!-- Price / Access Badge -->
+                <div class="absolute top-3 right-3 rounded-full border border-[#c8a97e]/40 bg-black/80 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#c8a97e] backdrop-blur">
+                  {% if is_owner %}
+                    Your Edition &middot; {{ "Free" if price_rs == 0 else "₹" ~ price_rs }}
+                  {% elif is_bought %}
+                    Unlocked
+                  {% elif price_rs == 0 %}
+                    Free
+                  {% else %}
+                    ₹{{ price_rs }}
+                  {% endif %}
+                </div>
+
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 pt-12">
+                  <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#d6d0c6]">
+                    <span>{% if unlocked %}Full Access{% else %}{{ book.preview_pages }} pp Preview{% endif %}</span>
+                    <span>{{ book.total_pages }} pp</span>
+                  </div>
+                </div>
+              </a>
+
+              <div class="mt-4 flex flex-1 flex-col justify-between">
+                <div>
+                  <h2 class="font-serif-editorial line-clamp-1 text-xl font-medium tracking-wide text-[#f2ede4]">
+                    {{ book.title }}
+                  </h2>
+                  <p class="mt-0.5 text-xs font-light text-[#8d877e]">{{ book.author }}</p>
+                </div>
+
+                <div class="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3">
+                  <a href="/reader/{{ book.id }}"
+                     class="text-xs font-medium uppercase tracking-[0.14em] text-[#c8a97e] transition hover:text-[#e5cfa9]">
+                    {% if unlocked %}Read Full Edition{% else %}Preview {{ book.preview_pages }} Pages{% endif %}
+                  </a>
+                  {% if not unlocked %}
+                    <button onclick="quickUnlock({{ book.id }}, '{{ book.title | replace("'", "\\'") }}', {{ price_rs }})"
+                            class="rounded-full border border-[#c8a97e]/50 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[#c8a97e] transition hover:bg-[#c8a97e] hover:text-[#0a0a0c]">
+                      Buy ₹{{ price_rs }}
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <!-- MODAL 1: UPLOAD VOLUME -->
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-white/10 bg-[#121215] p-7 shadow-2xl">
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.24em] text-[#c8a97e]">New Edition</p>
+          <h2 class="font-serif-editorial text-3xl text-[#f2ede4]">Add to Chanakya Pustaka</h2>
+        </div>
+        <button id="closeUploadBtn" class="rounded-full border border-white/10 px-3 py-1 text-xs text-[#8d877e] hover:text-white">Esc</button>
+      </div>
+
+      <form id="uploadForm" class="space-y-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Title</label>
+            <input name="title" type="text" required placeholder="e.g., 2nd PU Biology"
+              class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-4 py-2.5 text-sm text-[#f2ede4] placeholder-[#524e48] focus:border-[#c8a97e] focus:outline-none" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Author</label>
+            <input name="author" type="text" placeholder="Optional"
+              class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-4 py-2.5 text-sm text-[#f2ede4] placeholder-[#524e48] focus:border-[#c8a97e] focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Visibility & Storefront Pricing -->
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div class="sm:col-span-1">
+            <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Visibility</label>
+            <select id="uploadVisibility" name="visibility"
+              class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-3 py-2.5 text-sm text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none">
+              <option value="private">Private</option>
+              <option value="store">Storefront</option>
+            </select>
+          </div>
+          <div id="uploadPriceWrap" class="hidden sm:col-span-1">
+            <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Price (₹)</label>
+            <input name="price_rupees" type="number" min="0" value="199"
+              class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-3 py-2.5 text-sm text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none" />
+          </div>
+          <div id="uploadPreviewWrap" class="hidden sm:col-span-1">
+            <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Free Preview</label>
+            <input name="preview_pages" type="number" min="1" max="25" value="5"
+              class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-3 py-2.5 text-sm text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">PDF or Image Pages</label>
+          <input name="files" type="file" required multiple accept=".pdf,image/png,image/jpeg,image/webp"
+            class="w-full rounded-xl border border-dashed border-white/15 bg-[#0a0a0c] px-4 py-3 text-xs text-[#a19b92] file:mr-4 file:rounded-full file:border-0 file:bg-[#c8a97e] file:px-4 file:py-1.5 file:text-xs file:font-medium file:text-[#0a0a0c] hover:file:bg-[#d8be98]" />
+        </div>
+
+        <p id="statusMsg" class="min-h-[1.25rem] text-xs text-[#c8a97e]"></p>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="cancelUploadBtn"
+            class="rounded-full border border-white/10 px-5 py-2.5 text-xs tracking-wider text-[#a19b92] hover:text-white">
+            Cancel
+          </button>
+          <button id="uploadBtn" type="submit"
+            class="rounded-full bg-[#c8a97e] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.15em] text-[#0a0a0c] transition hover:bg-[#d8be98] disabled:opacity-40">
+            Bind &amp; Open
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PUBLISH / PRICING SETTINGS (OWNER ONLY) -->
+  <div id="publishModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-white/10 bg-[#121215] p-7 shadow-2xl">
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.24em] text-[#c8a97e]">Store Publishing</p>
+          <h2 id="pubBookTitle" class="font-serif-editorial text-2xl text-[#f2ede4]">Publish Book</h2>
+        </div>
+        <button onclick="closePublishModal()" class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-[#8d877e] hover:text-white">&times;</button>
+      </div>
+
+      <form id="publishForm" class="space-y-4">
+        <input type="hidden" id="pubBookId" />
+        <div>
+          <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Visibility</label>
+          <select id="pubVisibility"
+            class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-4 py-2.5 text-sm text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none">
+            <option value="private">Private (Only You)</option>
+            <option value="store">Public Storefront (With Preview Paywall)</option>
+          </select>
+        </div>
+
+        <div id="pubPricingFields" class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Price in ₹ (0 = Free)</label>
+            <input id="pubPrice" type="number" min="0" max="50000" value="199"
+              class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-4 py-2.5 text-sm text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-[11px] uppercase tracking-[0.18em] text-[#8d877e]">Free Preview Pages</label>
+            <input id="pubPreview" type="number" min="1" max="25" value="5"
+              class="w-full rounded-xl border border-white/10 bg-[#0a0a0c] px-4 py-2.5 text-sm text-[#f2ede4] focus:border-[#c8a97e] focus:outline-none" />
+          </div>
+        </div>
+
+        <p id="pubError" class="min-h-[1rem] text-xs text-red-400"></p>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closePublishModal()"
+            class="rounded-full border border-white/10 px-5 py-2 text-xs text-[#a19b92] hover:text-white">
+            Cancel
+          </button>
+          <button id="pubSaveBtn" type="submit"
+            class="rounded-full bg-[#c8a97e] px-6 py-2 text-xs font-medium uppercase tracking-[0.15em] text-[#0a0a0c] hover:bg-[#d8be98]">
+            Save Settings
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const IS_LOGGED_IN = {{ "true" if current_user else "false" }};
+    const HAS_STORE_BOOKS = {{ "true" if store_books else "false" }};
+
+    // --- Tabs (My Library vs Storefront) ---
+    const tabMyLibrary = document.getElementById("tabMyLibrary");
+    const tabStorefront = document.getElementById("tabStorefront");
+    const panelMyLibrary = document.getElementById("panelMyLibrary");
+    const panelStorefront = document.getElementById("panelStorefront");
+
+    function activateTab(tabName) {
+      const isMy = tabName === "my";
+      panelMyLibrary.classList.toggle("hidden", !isMy);
+      panelStorefront.classList.toggle("hidden", isMy);
+
+      tabMyLibrary.className = isMy
+        ? "rounded-full bg-[#c8a97e] px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#0a0a0c] transition"
+        : "rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#8d877e] transition hover:text-[#f2ede4]";
+      tabStorefront.className = !isMy
+        ? "rounded-full bg-[#c8a97e] px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#0a0a0c] transition"
+        : "rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#8d877e] transition hover:text-[#f2ede4]";
+    }
+
+    tabMyLibrary.addEventListener("click", () => activateTab("my"));
+    tabStorefront.addEventListener("click", () => activateTab("store"));
+
+    activateTab(IS_LOGGED_IN ? "my" : (HAS_STORE_BOOKS ? "store" : "my"));
+
+    // --- Auth Actions ---
+    async function runDemoLogin() {
+      const res = await fetch("/api/auth/demo", { method: "POST" });
+      if (res.ok) window.location.reload();
+    }
+
+    document.getElementById("quickDemoBtn")?.addEventListener("click", runDemoLogin);
+    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.reload();
+    });
+
+    // --- Upload Modal ---
+    const uploadModal = document.getElementById("uploadModal");
+    const uploadForm = document.getElementById("uploadForm");
+    const statusMsg = document.getElementById("statusMsg");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const uploadVisibility = document.getElementById("uploadVisibility");
+
+    function openUploadModal() {
+      uploadModal.classList.remove("hidden");
+      uploadModal.classList.add("flex");
+    }
+    function closeUploadModal() {
+      uploadModal.classList.add("hidden");
+      uploadModal.classList.remove("flex");
+    }
+
+    document.getElementById("openUploadBtn")?.addEventListener("click", openUploadModal);
+    document.getElementById("closeUploadBtn").addEventListener("click", closeUploadModal);
+    document.getElementById("cancelUploadBtn").addEventListener("click", closeUploadModal);
+
+    uploadVisibility.addEventListener("change", () => {
+      const isStore = uploadVisibility.value === "store";
+      document.getElementById("uploadPriceWrap").classList.toggle("hidden", !isStore);
+      document.getElementById("uploadPreviewWrap").classList.toggle("hidden", !isStore);
+    });
+
+    uploadForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      uploadBtn.disabled = true;
+      statusMsg.textContent = "Rendering HD pages & extracting text... please wait.";
+
+      try {
+        const res = await fetch("/api/books/upload", {
+          method: "POST",
+          body: new FormData(uploadForm),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload failed");
+        window.location.href = `/reader/${data.id}`;
+      } catch (err) {
+        statusMsg.textContent = err.message;
+        uploadBtn.disabled = false;
+      }
+    });
+
+    // --- Publish / Pricing Modal ---
+    const publishModal = document.getElementById("publishModal");
+    const pubVisibility = document.getElementById("pubVisibility");
+    const pubPricingFields = document.getElementById("pubPricingFields");
+
+    function syncPubFields() {
+      pubPricingFields.classList.toggle("hidden", pubVisibility.value !== "store");
+    }
+    pubVisibility.addEventListener("change", syncPubFields);
+
+    window.openPublishModal = (id, title, visibility, priceRs, previewPages) => {
+      document.getElementById("pubBookId").value = id;
+      document.getElementById("pubBookTitle").textContent = title;
+      pubVisibility.value = visibility;
+      document.getElementById("pubPrice").value = priceRs || 199;
+      document.getElementById("pubPreview").value = previewPages || 5;
+      document.getElementById("pubError").textContent = "";
+      syncPubFields();
+      publishModal.classList.remove("hidden");
+      publishModal.classList.add("flex");
+    };
+
+    window.closePublishModal = () => {
+      publishModal.classList.add("hidden");
+      publishModal.classList.remove("flex");
+    };
+
+    document.getElementById("publishForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const bookId = document.getElementById("pubBookId").value;
+      const btn = document.getElementById("pubSaveBtn");
+      const errEl = document.getElementById("pubError");
+      btn.disabled = true;
+      errEl.textContent = "";
+
+      try {
+        const res = await fetch(`/api/books/${bookId}/publish`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            visibility: pubVisibility.value,
+            price_rupees: parseInt(document.getElementById("pubPrice").value || "0", 10),
+            preview_pages: parseInt(document.getElementById("pubPreview").value || "5", 10),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not update settings");
+        window.location.reload();
+      } catch (err) {
+        errEl.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+
+    // --- Quick Store Purchase & Book Delete ---
+    window.quickUnlock = async (bookId, title, priceRs) => {
+      if (!IS_LOGGED_IN) {
+        window.location.href = `/login?next=/reader/${bookId}`;
+        return;
+      }
+      if (!confirm(`Unlock full access to "${title}" for ₹${priceRs} (Sandbox Checkout)?`)) return;
+      const res = await fetch(`/api/commerce/purchase/${bookId}`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "Checkout failed");
+        return;
+      }
+      window.location.href = `/reader/${bookId}`;
+    };
+
+    window.deleteBook = async (bookId, title) => {
+      if (!confirm(`Remove "${title}" permanently?`)) return;
+      const res = await fetch(`/api/books/${bookId}`, { method: "DELETE" });
+      if (res.ok) window.location.reload();
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeUploadModal();
+        closePublishModal();
+      }
+    });
+  </script>
+</body>
+</html>
